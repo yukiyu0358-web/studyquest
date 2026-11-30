@@ -976,6 +976,11 @@ function StudySettings({ ds, onChange }) {
           <div className="text-[11px] mb-1" style={{ color: "var(--ink)" }}>この秒数より長くかかった正解は「あやふや」扱い（早めに復習）</div>
           <div className="flex flex-wrap gap-1.5 text-[11px]">{[15, 25, 40, 60, 0].map((n) => <button key={n} onClick={() => set({ slowSec: n || 9999 })} className="px-2.5 py-0.5" style={chip((st.slowSec || 9999) === (n || 9999))}>{n ? `${n}秒` : "使わない"}</button>)}</div>
         </div>
+        <div>
+          <div className="text-[11px] mb-1" style={{ color: "var(--ink)" }}>○×・選択肢で正解したとき、自動で次の問題へ進むまで</div>
+          <div className="flex flex-wrap gap-1.5 text-[11px]">{AUTO_NEXT_OPTS.map((n) => <button key={n} onClick={() => set({ autoNext: n })} className="px-2.5 py-0.5" style={chip(st.autoNext === n)}>{n ? `${n}秒${n === 1.2 ? "（はじめの設定）" : ""}` : "自動で進まない"}</button>)}</div>
+          <p className="text-[10px] mt-0.5" style={{ color: "var(--ink-mute)" }}>「自動で進まない」にすると、正解のあと解説を読んでから「◎ 次へ」か「△ 自信なし」を押して進みます。</p>
+        </div>
         <button onClick={() => set({ followUp: !st.followUp })} className="text-[11px] w-full text-left" style={{ background: "none", border: "none", color: "var(--ink)", cursor: "pointer" }}>{st.followUp ? "☑" : "☐"} まちがえたら、同じ条文の類題をすぐ出す（今日の復習）</button>
         <button onClick={() => set({ mix: !st.mix })} className="text-[11px] w-full text-left" style={{ background: "none", border: "none", color: "var(--ink)", cursor: "pointer" }}>{st.mix ? "☑" : "☐"} 今日の復習は、科目をまぜて出す（交互練習）</button>
       </div>
@@ -1507,8 +1512,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ============ 学習の工夫：答える前のひとこと説明・答えるまでの時間・自分ルール ============
-// 設定は displaySettings.study = { explain: "off"|"say"|"write", slowSec, followUp, mix }（StudyRPG が描くたびに STUDY_PREFS へ写す）
-const STUDY_DEFAULTS = { explain: "say", slowSec: 25, followUp: true, mix: true };
+// 設定は displaySettings.study = { explain: "off"|"say"|"write", slowSec, followUp, mix, autoNext }（StudyRPG が描くたびに STUDY_PREFS へ写す）
+// autoNext：正解したとき自動で次へ進むまでの秒数（0＝自動で進まない。2026年11月30日）
+const STUDY_DEFAULTS = { explain: "say", slowSec: 25, followUp: true, mix: true, autoNext: 1.2 };
 const STUDY_PREFS = { ...STUDY_DEFAULTS };
 // 機能のオン・オフ（2026年10月26日）：⚙設定の「使う機能」でオフにしたものは隠す（displaySettings.featuresOff = { id: true }。StudyRPG が描くたびに写す）
 const FEATURES = [
@@ -9141,7 +9147,9 @@ function EvolutionScene({ ev, onClose }) {
   );
 }
 
-const AUTO_NEXT_MS = 1200; // 正解したとき、自動で次へ進むまで
+const AUTO_NEXT_MS = 1200; // 正解したとき、自動で次へ進むまで（既定。設定 STUDY_PREFS.autoNext の秒数で変えられる）
+const AUTO_NEXT_OPTS = [0, 1.2, 2, 3, 5]; // 設定画面の選択肢（0＝自動で進まない）
+function autoNextMs() { const v = STUDY_PREFS.autoNext; return typeof v === "number" ? Math.max(0, v * 1000) : AUTO_NEXT_MS; }
 function AnswerPanel({ onAnswer: onAnswerRaw, wrongLabel = "不正解", correctLabel = "正解", sureClass = "btn-success", question, srSettings }) {
   // 選択問題・○×の問題をボタンで答えたとき（2026年11月24日）：アプリが判定。まちがいは正解を見せて「次へ」、正解は少し見せて自動で次へ
   const ch = question ? choiceOf(question.q, question.a) : null;
@@ -9150,7 +9158,8 @@ function AnswerPanel({ onAnswer: onAnswerRaw, wrongLabel = "不正解", correctL
   const pick = ch && typeof rawPick === "number" ? rawPick : tf && (rawPick === "o" || rawPick === "x") ? rawPick : null;
   const pickOk = pick ? pick === (ch ? ch.correct : tf) : null;
   const showOpts = !!ch && (pick != null || THINK.choiceQ === (question && question.id)); // 問題文から外した選択肢を、答えの欄に並べる
-  const [stage, setStage] = useState(pickOk === false ? "wrong" : pickOk === true ? "auto" : "choose"); // choose | wrong | auto（正解・自動で次へ） | hold（止めた）
+  const autoMs = autoNextMs(); // 0 のときは自動で進まず、△／◎ を選ぶ画面（hold）から
+  const [stage, setStage] = useState(pickOk === false ? "wrong" : pickOk === true ? (autoMs > 0 ? "auto" : "hold") : "choose"); // choose | wrong | auto（正解・自動で次へ） | hold（止めた）
   const [confident, setConfident] = useState(false);
   const [rule, setRule] = useState("");
   const [ruleEdit, setRuleEdit] = useState(false);
@@ -9168,7 +9177,7 @@ function AnswerPanel({ onAnswer: onAnswerRaw, wrongLabel = "不正解", correctL
   const okRef = useRef(submitOk); okRef.current = submitOk;
   useEffect(() => {
     if (stage !== "auto") return;
-    const t = setTimeout(() => okRef.current(), AUTO_NEXT_MS);
+    const t = setTimeout(() => okRef.current(), autoMs);
     return () => clearTimeout(t);
   }, [stage]);
   // キーボード：1＝✕（そのまま次へ）／2＝△／3＝◎。まちがえたあとは 1・0・Enter で次へ。正解のあとは Enter・スペース・3 ですぐ次へ
@@ -9237,7 +9246,7 @@ function AnswerPanel({ onAnswer: onAnswerRaw, wrongLabel = "不正解", correctL
       {stage === "auto" ? (
         <div className="mt-3 flex items-center gap-2">
           <div className="jp flex-1 text-[12px]" style={{ color: "var(--ink-soft)" }}>◎ 覚えているとして次へ進みます…{slow ? "（時間がかかったので「あやふや」で記録）" : ""}
-            <div style={{ height: 4, marginTop: 4, borderRadius: 2, background: "var(--beige)", overflow: "hidden" }}><div style={{ height: "100%", background: "#6d8454", animation: `sqAutoNext ${AUTO_NEXT_MS}ms linear forwards` }} /></div>
+            <div style={{ height: 4, marginTop: 4, borderRadius: 2, background: "var(--beige)", overflow: "hidden" }}><div style={{ height: "100%", background: "#6d8454", animation: `sqAutoNext ${autoMs}ms linear forwards` }} /></div>
             <style>{`@keyframes sqAutoNext{from{width:0}to{width:100%}}`}</style>
           </div>
           <button onClick={() => setStage("hold")} className="jp btn-ghost text-[11px] px-2.5 py-1.5" style={{ flexShrink: 0 }}>⏸ 止めて解説を読む</button>
