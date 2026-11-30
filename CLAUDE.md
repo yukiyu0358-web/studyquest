@@ -16,7 +16,8 @@ RPG風の資格学習Webアプリ。利用者本人（Yuki）が、土地家屋�
 
 ## 作業環境
 
-- Windows PC 2台で作業している。作業フォルダはどちらも `C:\Users\<ユーザー名>\studyquest-vite`（`cd ~\studyquest-vite`）。
+- Windows PC 2台で作業している。2026年11月30日から、作業フォルダはポータブルHDD（バッファロー、NTFS、ドライブ文字 E:）の `E:\studyquest-vite`（`cd E:\studyquest-vite`）。HDDを2台のPCにつなぎかえて使う（2台ともドライブ文字を E: にそろえる）。前の `C:\Users\<ユーザー名>\studyquest-vite` は控えとして残している（使わない）。
+- HDDは抜く前に、試運転を止めてから「ハードウェアを安全に取り外す」。HDDだけに作業を残さないよう、区切りごとに `git push` する（GitHub が本当の保管場所）。
 - **作業を始めるときは必ず `git pull`**（もう一方のPCでの更新を取り込むため）。
 - **OneDriveの中に作業フォルダを置かない。** 以前、OneDrive内で node_modules が壊れ esbuild が止まった。
 - PowerShellの実行ポリシーの関係で、`npm` ではなく **`npm.cmd`** を使う。
