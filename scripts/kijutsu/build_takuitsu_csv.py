@@ -1,12 +1,14 @@
 # 択一の強化書（Word）から、アプリに取り込める一問一答のCSVを作る
 # 使い方：py scripts/kijutsu/build_takuitsu_csv.py
-#   読む：資格対策/成果物/ の 民法_強化書_H17-R6（300肢）・民法_強化書_図解版（判例・言い回し）・調査士法_強化書_図解版（言い回し）
-#   書く：資格対策/成果物/StudyQuest_択一_民法_過去問300肢.csv・StudyQuest_択一_判例と言い回し.csv
+#   読む：アプリのフォルダの隣にある 資格対策（E:/資格対策）/1_土地家屋調査士/成果物/2_択一/ の 民法_強化書_H17-R6（300肢）・民法_強化書_図解版（判例・言い回し）・調査士法_強化書_図解版（言い回し）
+#   書く：同じ 成果物/5_StudyQuest用CSV/StudyQuest_択一_民法_過去問300肢.csv・StudyQuest_択一_判例と言い回し.csv
 import os, sys, re, csv
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from docx_blocks import blocks
-SRC = os.path.join(os.path.expanduser('~'), 'OneDrive', 'Desktop', '資格対策', '成果物')
+BASE = os.path.normpath(os.path.join(HERE, '..', '..', '..', '資格対策', '1_土地家屋調査士', '成果物'))
+SRC = os.path.join(BASE, '2_択一')
+OUTDIR = os.path.join(BASE, '5_StudyQuest用CSV')
 
 def era(label):
     m = re.match(r'(平成|令和)(\d+|元)年度', label)
@@ -58,7 +60,7 @@ for (e, q), p in sorted(probs.items(), key=lambda x: ((1988 if x[0][0][0] == 'H'
         qtext = f"民{e}-{q}{limb} " + (f"【前提：{lead}】" if lead else '') + text
         atext = f"{mark}　{one}" + (f"【解説】{' '.join(body)}" if body else '') + (f"【根拠】{'・'.join(base)}" if base else '')
         rows.append([qtext, atext, '20. 択一（民法・過去問）', f"論点：{p['topic']}"])
-out1 = os.path.join(SRC, 'StudyQuest_択一_民法_過去問300肢.csv')
+out1 = os.path.join(OUTDIR, 'StudyQuest_択一_民法_過去問300肢.csv')
 with open(out1, 'w', encoding='utf-8-sig', newline='') as f:
     w = csv.writer(f); w.writerow(['問題', '解答', '大ジャンル', 'サブジャンル']); w.writerows(rows)
 print('民法300肢', len(rows), '／問題', len(probs))
@@ -93,7 +95,7 @@ def take(fname, subject, genre):
 take('土地家屋調査士_択一式_民法_強化書_図解版_A5.docx', '民法', '20. 択一（民法・判例と言い回し）')
 take('土地家屋調査士_択一式_民法_強化書_H17-R6_A5.docx', '民法', '20. 択一（民法・判例と言い回し）')
 take('土地家屋調査士_択一式_調査士法_強化書_図解版_A5.docx', '調査士法', '21. 択一（調査士法・言い回し）')
-out2 = os.path.join(SRC, 'StudyQuest_択一_判例と言い回し.csv')
+out2 = os.path.join(OUTDIR, 'StudyQuest_択一_判例と言い回し.csv')
 with open(out2, 'w', encoding='utf-8-sig', newline='') as f:
     w = csv.writer(f); w.writerow(['問題', '解答', '大ジャンル', 'サブジャンル']); w.writerows(rows2)
 print('判例と言い回し', len(rows2))

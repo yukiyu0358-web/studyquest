@@ -1,7 +1,8 @@
 import os, sys
 from PIL import Image
 sys.stdout.reconfigure(encoding='utf-8')
-SRC = os.path.join(os.environ['USERPROFILE'], r'OneDrive\Desktop\資格対策\アプリ関係\資格の本棚')
+# 読む：アプリのフォルダの隣にある 資格対策（E:\資格対策）
+SRC = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '資格対策', 'アプリ関係', '資格の本棚'))
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "art", "shelf")
 os.makedirs(OUT, exist_ok=True)
 MAP = [('土地家屋調査士', 'chosashi'), ('第二級陸上特殊無線技士', 'rikutoku2'), ('第四級アマチュア無線技士', 'ama4'),

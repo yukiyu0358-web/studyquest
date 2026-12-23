@@ -1,13 +1,15 @@
 # 記述式の道場・本試験の計算のデータを作り直す（資格対策フォルダの Word 文書から）
 # 使い方：py scripts/kijutsu/build_data.py
-#   読む：C:/Users/<ユーザー名>/OneDrive/Desktop/資格対策/成果物/ の
+#   読む：アプリのフォルダの隣にある 資格対策（E:/資格対策）/1_土地家屋調査士/成果物/ の 3_記述式・4_土地計算マニュアル にある
 #         土地計算マニュアル_1〜7_*_fx-JP500_A5.docx（土地20年の座標・キー操作・答え）
 #         土地家屋調査士_記述式_土地_論点編_H17-R6_A5.docx・建物_攻略本_H17-R6_A5.docx（40年分の答案）
 #   書く：public/data/pastcalc.json・kijutsu.json
 import os, sys, re, json, glob, zipfile, html
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-SRC = os.path.join(os.path.expanduser('~'), 'OneDrive', 'Desktop', '資格対策', '成果物')
+SRC = os.path.normpath(os.path.join(HERE, '..', '..', '..', '資格対策', '1_土地家屋調査士', '成果物'))
+SRC_KIJUTSU = os.path.join(SRC, '3_記述式')
+SRC_CALC = os.path.join(SRC, '4_土地計算マニュアル')
 OUTDIR = os.path.join(HERE, '..', '..', 'public', 'data')
 
 def docx_text(path):
@@ -45,7 +47,7 @@ def num(s):
     return float(s.replace('−', '-'))
 
 items = []
-for f in sorted(glob.glob(os.path.join(SRC, '土地計算マニュアル_[1-7]_*_fx-JP500_A5.docx'))):
+for f in sorted(glob.glob(os.path.join(SRC_CALC, '土地計算マニュアル_[1-7]_*_fx-JP500_A5.docx'))):
     cat = re.search(r'_\d_(.+?)_\d+年分', os.path.basename(f)).group(1)
     L = [l.strip().lstrip('\t').strip() for l in docx_text(f).split('\n')]
     L = [l for l in L if l]
@@ -158,7 +160,7 @@ def keystr(s):
     return out
 
 def parse(fname, kind):
-    B = blocks(os.path.join(SRC, fname))
+    B = blocks(os.path.join(SRC_KIJUTSU, fname))
     on = False
     cat = ''
     years = []
@@ -222,8 +224,8 @@ json.dump(allv, open(os.path.join(OUTDIR, 'kijutsu.json'), 'w', encoding='utf-8'
 print('kijutsu', len(land), len(bldg))
 
 # ── 当日の確認カード（3冊の「早見表と当日の確認」） ──
-def hayami(fname, title):
-    B = blocks(os.path.join(SRC, fname))
+def hayami(folder, fname, title):
+    B = blocks(os.path.join(folder, fname))
     start = None
     for i, (t, v) in enumerate(B):
         if t == 'p' and re.match(r'^第\d+部　早見表と当日の確認', v): start = i
@@ -237,9 +239,9 @@ def hayami(fname, title):
         cur['items'].append({'p': v} if t == 'p' else {'tbl': v})
     return {'title': title, 'secs': secs}
 cards = [c for c in [
-    hayami('土地計算マニュアル_0_共通編_fx-JP500_A5.docx', '計算（fx-JP500）'),
-    hayami('土地家屋調査士_記述式_土地_論点編_H17-R6_A5.docx', '土地（問21）'),
-    hayami('土地家屋調査士_記述式_建物_攻略本_H17-R6_A5.docx', '建物（問22）'),
+    hayami(SRC_CALC, '土地計算マニュアル_0_共通編_fx-JP500_A5.docx', '計算（fx-JP500）'),
+    hayami(SRC_KIJUTSU, '土地家屋調査士_記述式_土地_論点編_H17-R6_A5.docx', '土地（問21）'),
+    hayami(SRC_KIJUTSU, '土地家屋調査士_記述式_建物_攻略本_H17-R6_A5.docx', '建物（問22）'),
 ] if c]
 json.dump(cards, open(os.path.join(OUTDIR, 'hayami.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('hayami', [(c['title'], [s['h'] for s in c['secs']]) for c in cards])
