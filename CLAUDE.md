@@ -38,7 +38,8 @@ RPG風の資格学習Webアプリ。利用者本人（Yuki）が、土地家屋�
 - デモモードは `demo/vite.demo.config.js` が `src/firebase.js` を `demo/firebase-mock.js` に差し替えて動かす。架空データは `demo/demo-data.js`。画面の確認はこれで行う（本番データに触れない）。
 
 公開の流れ：`git add -A` → `git commit -m "…"` → `git push` → `npm.cmd run build` → `npm.cmd run deploy`
-- GitHub Pages の公開元は **gh-pages ブランチ**。`.github/workflows/deploy.yml` はあるが、Pagesの設定が「GitHub Actions」ではないため使われていない。
+- 公開は2つの道で動いている（2026年12月24日に確認）：`git push`（main）をきっかけに `.github/workflows/deploy.yml` が GitHub 側でビルドして公開する（＝**main に push すると、それだけで公開版が新しくなる**）。`npm.cmd run deploy` は dist を gh-pages ブランチへ送り、そこからも公開される。
+- `npm.cmd run deploy` が `gh-pages\lib\git.js` のエラーで止まるとき：HDD の `node_modules\.cache\gh-pages` がもう一方のPCの持ち物と見なされている（dubious ownership）。環境変数 `CACHE_DIR` をそのPCの中の空のフォルダにして実行すれば通る。
 - `npm audit fix --force` は実行しない（部品が大きく入れ替わり動かなくなるおそれ）。
 - 部品を追加したら、もう一方のPCでも `npm.cmd install` が必要なことを利用者に伝える。
 
