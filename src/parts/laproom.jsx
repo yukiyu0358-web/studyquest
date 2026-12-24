@@ -20,7 +20,7 @@ import { HOME_WORLD, WORLD_PRESETS, genericChapters } from "../data/worlds";
 import { R7_PM, ELITE_GOAL, rankOf, lineOf } from "../data/examstats";
 import { RADIO_CALC_TYPES, makeRadioCalc } from "../game/radiocalc";
 import { BLOCK_DIAGRAMS } from "../data/blocks";
-import { buildDeck, choicesOf, docOptions, deckNext, DECK_FIELDS, DECK_IV, DECK_MASTER } from "../game/kjdeck";
+import { buildDeck, choicesOf, docOptions, inKind, deckNext, DECK_FIELDS, DECK_IV, DECK_MASTER } from "../game/kjdeck";
 import { ROADMAP_2027 } from "../data/roadmap";
 import { REGION_TALK, STORY_TALKS, REGION_ARC, regionArc, TRINITY_REGIONS, TRINITY_TALK, BOND_TALKS, COUNTDOWN_TALKS, ACADEMY_MEET, STUDY_GROUP_TALK } from "../data/story";
 import { featOn, ART_URL, Box, HyojiGrid, KEYCAP, KJ_MARKS, KijutsuRun, KjFieldInput, KjSection, LAWS, LapRecordsPanel, LawArticleModal, RoadmapBanner, STUDY_PREFS, StudyScopeBar, TrainingRoom, WEAK_GRAD, addDays, bounties, byRegionOrder, calcDueList, chipSt, chosenQual, correctDayStreak, curWorld, daysBetween, eraLabel, extractLawRefs, formatErrTypes, getFsrsScheduler, homeSide, isQuestionWeak, isRadioQual, kjAutoHint, lawChangeOf, lawIndex, lawsInScope, mainQual, normRpg, planBankOf, planToday, planTotal, rehearsalCfg, scopedPlans, setDisplay, shuffle, studyScope, themeOf, toFsrsCard, todayStr, uid, useLawChanges, usePastData } from "../App.jsx";
@@ -1234,7 +1234,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
   const newPer = K.newPer || 20;
   const newToday = K.newDay && K.newDay.d === today ? K.newDay.k : 0;
   const byId = deck ? new Map(deck.map((c) => [c.id, c])) : new Map();
-  const filt = (c) => (fieldF === "all" || c.field === fieldF) && (kindF === "all" || c.kind === kindF);
+  const filt = (c) => (fieldF === "all" || c.field === fieldF) && inKind(c, kindF);
   const dueCards = deck ? deck.filter((c) => recs[c.id] && recs[c.id].nx <= today && filt(c)).sort((a, b) => (recs[a.id].nx < recs[b.id].nx ? -1 : recs[a.id].nx > recs[b.id].nx ? 1 : recs[a.id].b - recs[b.id].b)) : [];
   const freshCards = deck ? deck.filter((c) => !recs[c.id] && filt(c)).slice(0, Math.max(0, newPer - newToday)) : [];
   const lapLeft = deck ? deck.filter((c) => !lapOk[c.id] && filt(c)) : [];
@@ -1349,7 +1349,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
 
   // ── ふだんの画面（今日の枚数・周回・項目ごとの覚えた度合い・今日の計算）──
   const stats = DECK_FIELDS.map((f) => {
-    const cs = deck.filter((c) => c.field === f.id && (kindF === "all" || c.kind === kindF));
+    const cs = deck.filter((c) => c.field === f.id && inKind(c, kindF));
     const m = cs.filter((c) => (recs[c.id] || {}).b >= DECK_MASTER).length;
     const l = cs.filter((c) => recs[c.id] && (recs[c.id].b || 0) < DECK_MASTER).length;
     return { ...f, n: cs.length, m, l, due: cs.filter((c) => recs[c.id] && recs[c.id].nx <= today).length };
@@ -1361,7 +1361,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
     <div ref={boxRef}>
       <Box title="申請書の叩き込み（周回）" icon={<ScrollIcon size={18} />}>
         <div className="jp space-y-2">
-          <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>本試験40年分・暗記チート・申請書の場面から作った{deck.length}枚のカードで、「登記の目的・原因及びその日付・添付書類・申請人・税・期限」を毎日まわします。正解するたびに次に出る日が延び（翌日→3日→7日→14日→30日→60日）、まちがえたカードはその日のうちにもう一度、翌日からやり直しです。</p>
+          <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>本試験40年分・暗記チート・申請書の場面・建物の合体から作った{deck.length}枚のカードで、「登記の目的・原因及びその日付・添付書類・申請人・税・期限」を毎日まわします。正解するたびに次に出る日が延び（翌日→3日→7日→14日→30日→60日）、まちがえたカードはその日のうちにもう一度、翌日からやり直しです。</p>
           {run && !cur && (
             <div className="px-2 py-1.5 text-center" style={{ background: "var(--cream)", border: "1px solid var(--gold)", borderRadius: 8 }}>
               <div className="text-sm" style={{ fontWeight: 800, color: "var(--ink)" }}>おつかれさまでした！　{run.done}枚（○{run.okN}・✕{run.ngN}）</div>
@@ -1382,7 +1382,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
           </div>
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-[10px]" style={{ color: "var(--ink-mute)" }}>種類</span>
-            {[["all", "すべて"], ["land", "土地"], ["bldg", "建物"]].map(([id, nm]) => <button key={id} onClick={() => setKindF(id)} className="text-[11px] px-2 py-0.5" style={chip(kindF === id)}>{nm}</button>)}
+            {[["all", "すべて"], ["land", "土地"], ["bldg", "建物"], ["gattai", "合体だけ"]].map(([id, nm]) => <button key={id} onClick={() => setKindF(id)} className="text-[11px] px-2 py-0.5" style={chip(kindF === id)}>{nm}</button>)}
             <span className="flex-1" />
             <span className="text-[10px]" style={{ color: "var(--ink-mute)" }}>1日の新しいカード</span>
             {[10, 20, 30].map((n) => <button key={n} onClick={() => actions.deckSetNew(n)} className="text-[11px] px-2 py-0.5" style={chip(newPer === n)}>{n}</button>)}

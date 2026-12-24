@@ -1,14 +1,16 @@
 // ============================================================
 // 申請書の叩き込み（2026年10月20日）：記述式の「登記の目的・原因及びその日付・添付書類・申請人・税・期限」を、
-// 短いカードにして毎日まわす。カードは次の3つから作る（どれもアプリにあるデータ）
+// 短いカードにして毎日まわす。カードは次の4つから作る（どれもアプリにあるデータ）
 //   1. 本試験40年分（public/data/kijutsu.json の模範＝modelAnswers）
 //   2. 暗記チート（目的⇄原因⇄日付。本試験の答えで直した CHEAT_ROWS）
 //   3. 申請書の場面（法令で確かめた SHINSEI_CASES：目的・原因・申請の期限・添付情報）
+//   4. 建物の合体（法令と本試験の答えで確かめた GATTAI_CASES。group: "gattai"）
 // 答え方：choice＝4択（自動採点）／docs＝添付書類を全部選ぶ（自動採点）／flip＝思い出してからめくる（自己採点）
 // 周回：カードごとに箱 b（0＝新しい、1〜6）と次に出す日 nx。正解で箱が上がり、間が 1→3→7→14→30→60日 と延びる。まちがいは箱1（翌日）
 // ============================================================
 import { modelAnswers, docsIn, isSingleApp, DOC_LIST, CHEAT_ROWS } from "./kijutsu.js";
 import { SHINSEI_CASES } from "../data/shinsei.js";
+import { GATTAI_CASES } from "../data/gattai.js";
 
 export const DECK_FIELDS = [
   { id: "purpose", name: "登記の目的" },
@@ -90,16 +92,22 @@ export function buildDeck(years) {
     if (c.attach && c.attach.length) caseCards.push({ ...base, id: `s:${c.id}:docs`, field: "docs", title: c.purpose, ask: `「${c.purpose}」で、法令で決まっている添付情報を全部選んでください（代理権限証書などは除く）。`, mode: "docs", docs: c.attach.map(docName), answer: c.attach.map(docName).join("・") });
   });
 
-  // 並べ方：本試験の年度（1年ぶんのカード）2つごとに、暗記チート2枚と申請書の場面1枚をはさむ
+  // 建物の合体：場面ごとにひとまとまり
+  const gattai = GATTAI_CASES.map((g) => g.cards.map(({ k, ...c }) => ({ ...c, src: "gattai", group: "gattai", kind: "bldg", ref: g.id, id: `g:${g.id}:${k}`, head: `建物の合体　${g.name}`, caseText: g.text, title: g.name })));
+
+  // 並べ方：本試験の年度（1年ぶんのカード）2つごとに、暗記チート2枚・申請書の場面1枚・建物の合体1場面をはさむ
   const deck = [];
-  let ci = 0, si = 0;
+  let ci = 0, si = 0, gi = 0;
   yearCards.forEach((cards, k) => {
     deck.push(...cards);
-    if (k % 2 === 1) { deck.push(...cheatCards.slice(ci, ci + 2)); ci += 2; if (si < caseCards.length) deck.push(caseCards[si++]); }
+    if (k % 2 === 1) { deck.push(...cheatCards.slice(ci, ci + 2)); ci += 2; if (si < caseCards.length) deck.push(caseCards[si++]); if (gi < gattai.length) deck.push(...gattai[gi++]); }
   });
-  deck.push(...cheatCards.slice(ci), ...caseCards.slice(si));
+  deck.push(...cheatCards.slice(ci), ...caseCards.slice(si), ...gattai.slice(gi).flat());
   return deck;
 }
+
+// 種類で絞る（all／land／bldg／gattai＝建物の合体だけ）
+export const inKind = (card, kindF) => kindF === "all" || card.kind === kindF || card.group === kindF;
 
 // 4択の選択肢（毎回ちがう順に）
 export function choicesOf(card, rnd = Math.random) {
