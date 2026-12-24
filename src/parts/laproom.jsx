@@ -1418,7 +1418,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
 // 当日の確認カード（計算マニュアル・論点編・攻略本の「早見表と当日の確認」）
 function KeyText({ text }) {
   const parts = String(text).split(/(［[^］]*］)/).filter(Boolean);
-  const isKey = (t) => t.startsWith("［") && /^(SHIFT|ALPHA|STO|OPTN|ENG|MENU|AC|DEL|Ans|M\+|S⇔D|x⁻¹|sin|cos|tan|√|°′″|\(−\)|\(|\)|\+|−|×|÷|=|◀|▶|\d)$/.test(t.slice(1, -1));
+  const isKey = (t) => t.startsWith("［") && /^(Shift|Alpha|STO|Apps|Eng|Abs|Mode|CA|DEL|Ans|M\+|F↔D|x⁻¹|sin|cos|tan|√|°′″|\(−\)|\(|\)|\+|−|×|÷|=|◀|▶|\d)$/.test(t.slice(1, -1));
   return <>{parts.map((t, i) => isKey(t) ? <span key={i} style={{ ...KEYCAP, fontSize: 10, padding: "0 4px", margin: "0 1px" }}>{t.slice(1, -1)}</span> : <Fragment key={i}>{t}</Fragment>)}</>;
 }
 function HayamiCards({ onExit }) {

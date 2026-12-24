@@ -371,7 +371,7 @@ function RadioCalcDrill({ state, actions }) {
 }
 // 本試験の手順の早押し：計算マニュアルの手順（複素数モード）を型で選ぶ
 const PAST_DRILL_TYPES = [["all", "すべて", /./], ["hosha", "放射", /放射/], ["koten", "交点", /交点/], ["naibun", "内分点", /内分/], ["idou", "点の移動", /点の移動/], ["heigou", "閉合調整", /閉合/], ["kyuseki", "求積・面積指定", /求積|面積/], ["other", "垂線・平行移動・相似など", /垂線|平行移動|相似|座標変換|三角関数|夾角|後退|直交/]];
-const PAST_PAD = ["SHIFT", "ALPHA", "STO", "OPTN", "ENG", "Ans", "(", ")", "+", "−", "×", "÷", "=", "°′″", "(−)", "√", "1", "2", "3", "4", "数", "A", "B", "C", "D", "E", "F", "x", "y", "M"];
+const PAST_PAD = ["Shift", "Alpha", "STO", "Apps", "Eng", "Abs", "Ans", "(", ")", "+", "−", "×", "÷", "=", "°′″", "(−)", "√", "1", "2", "3", "4", "数", "A", "B", "C", "D", "E", "F", "x", "y", "M"];
 function pastDrillOf(seq) {
   const out = [];
   for (const t of seq) {
@@ -460,7 +460,7 @@ function CalcTab({ state, actions, startTimer, stopTimer, pastReq, onPastOpened 
       <div className="relative overflow-hidden" style={{ borderRadius: 12, border: "1px solid #b08a3e", boxShadow: "inset 0 0 0 3px #fdfbf5, inset 0 0 0 4px rgba(176,138,62,.45)", width: "100%", maxWidth: 680, margin: "0 auto", aspectRatio: "1672 / 941", background: "#34508c" }}>
         <img src={`${ART_URL}calctower.webp`} alt="計算の塔（土地家屋調査士 試験対策）" className="w-full h-full" style={{ objectFit: "cover", objectPosition: "center 35%" }} />
       </div>
-      <div className="text-[11px] mt-1 text-center" style={{ color: "var(--ink-soft)" }}>関数電卓（カシオ fx-JP500）のキー操作つき。記述式の流れ・座標・交点・面積・三角形・端数処理を周回。</div>
+      <div className="text-[11px] mt-1 text-center" style={{ color: "var(--ink-soft)" }}>関数電卓（キヤノン F-570X）のキー操作つき。記述式の流れ・座標・交点・面積・三角形・端数処理を周回。</div>
     </div>
   );
 
@@ -481,7 +481,7 @@ function CalcTab({ state, actions, startTimer, stopTimer, pastReq, onPastOpened 
         </div>
       );
     }
-    const PAD = drill.past ? PAST_PAD : ["SHIFT", "MENU", "(", ")", "Ans", "sin", "cos", "tan", "x²", "√", "°'\"", "(-)", "π", "×", "÷", "+", "−", "=", "数"];
+    const PAD = drill.past ? PAST_PAD : ["Shift", "Mode", "(", ")", "Ans", "sin", "cos", "tan", "x²", "√", "°'\"", "(-)", "×10ˣ", "×", "÷", "+", "−", "=", "数"];
     const press = (k) => {
       if (k === task.keys[drill.pos]) {
         const pos = drill.pos + 1;
@@ -503,7 +503,7 @@ function CalcTab({ state, actions, startTimer, stopTimer, pastReq, onPastOpened 
             <div className="flex flex-wrap gap-1 text-[11px]">{task.keys.map((k, j) => <span key={j} style={{ ...KEYCAP, opacity: j < drill.pos ? 0.35 : 1, outline: j === drill.pos ? "2px solid #d6b56a" : "none" }}>{k}</span>)}</div>
             <p className="text-[10px]" style={{ color: "var(--ink-mute)" }}>上の順に、下のキーを押してください。数字のところは「数」をまとめて1回押します。</p>
             <div className={drill.past ? "grid grid-cols-6 gap-1.5 p-2" : "grid grid-cols-5 gap-1.5 p-2"} style={{ background: "#2a3550", borderRadius: 10 }}>
-              {PAD.map((k) => <button key={k} onClick={() => press(k)} style={{ ...KEYCAP, padding: "8px 0", fontSize: 13, background: drill.flash === k ? "#f3c4bf" : k === "SHIFT" ? "linear-gradient(180deg, #f6e2a8, #d6b56a)" : k === "数" ? "linear-gradient(180deg, #dfe8f6, #b8c6dc)" : KEYCAP.background }}>{k}</button>)}
+              {PAD.map((k) => <button key={k} onClick={() => press(k)} style={{ ...KEYCAP, padding: "8px 0", fontSize: 13, background: drill.flash === k ? "#f3c4bf" : k === "Shift" ? "linear-gradient(180deg, #f6e2a8, #d6b56a)" : k === "数" ? "linear-gradient(180deg, #dfe8f6, #b8c6dc)" : KEYCAP.background }}>{k}</button>)}
             </div>
           </div>
         </Box>
@@ -589,7 +589,7 @@ function CalcTab({ state, actions, startTimer, stopTimer, pastReq, onPastOpened 
               </div>
               {st.keys && st.keys.length > 0 && (
                 <div className="px-2 py-2 space-y-2" style={{ background: "#1f2a44", border: "1px solid #b08a3e", borderRadius: 8 }}>
-                  <div className="text-[11px]" style={{ color: "#f1dfae", fontWeight: 800 }}>🧮 fx-JP500 のキー操作</div>
+                  <div className="text-[11px]" style={{ color: "#f1dfae", fontWeight: 800 }}>🧮 F-570X のキー操作</div>
                   {st.keys.map((k, i) => (
                     <div key={i} className="px-2 py-1.5" style={{ background: "#fdfbf5", borderRadius: 6 }}>
                       <div className="text-[10px] mb-1" style={{ color: "var(--ink-soft)", fontWeight: 700 }}>{i + 1}．{k.label}</div>
@@ -680,7 +680,7 @@ function CalcTab({ state, actions, startTimer, stopTimer, pastReq, onPastOpened 
       </Box>
       <Box title="キー操作の早押し" icon={<Clock size={18} />}>
         <div className="jp space-y-2">
-          <p className="text-[11px]" style={{ color: "var(--ink-soft)" }}>選んだ種類の問題から、fx-JP500 のキー操作を5つ。画面のキーを正しい順にタップして、指に手順を覚えさせます。時間と押しまちがいを記録します。</p>
+          <p className="text-[11px]" style={{ color: "var(--ink-soft)" }}>選んだ種類の問題から、F-570X のキー操作を5つ。画面のキーを正しい順にタップして、指に手順を覚えさせます。時間と押しまちがいを記録します。</p>
           <button onClick={startDrill} disabled={!picked.length} className="btn-sky w-full py-2">早押しをはじめる{(c2.drill || {}).best ? `（自己ベスト ${mmss(c2.drill.best)}）` : ""}</button>
           <div className="pt-1 space-y-1.5" style={{ borderTop: "1px dashed var(--rule-soft)" }}>
             <div className="text-[11px]" style={{ color: "var(--ink)", fontWeight: 800 }}>本試験の手順で（計算マニュアルの複素数モード）</div>
@@ -701,13 +701,13 @@ function CalcTab({ state, actions, startTimer, stopTimer, pastReq, onPastOpened 
       )}
       {curWorld(state).id === "home" && featOn("calcdrill") && <CalcDrill state={state} actions={actions} />}
       {curWorld(state).id === "home" && featOn("sakuzu") && <SakuzuDrill state={state} actions={actions} />}
-      <Box title="fx-JP500 の準備" icon={<Bookmark size={18} />}>
+      <Box title="F-570X の準備" icon={<Bookmark size={18} />}>
         <div className="jp text-[11px] space-y-1" style={{ color: "var(--ink)" }}>
-          <div>・角度の単位を「度」にする：<KeySeq seq={["[SHIFT]", "[MENU]", "(設定)"]} /> → 角度単位 → 度（D）</div>
-          <div>・<b>Pol</b>（距離と方向角）は <KeySeq seq={["[SHIFT]", "[+]"]} />、<b>Rec</b>（ΔX・ΔY）は <KeySeq seq={["[SHIFT]", "[−]"]} />、区切りの「,」は <KeySeq seq={["[SHIFT]", "[)]"]} /></div>
-          <div>・度分秒の入力と切り替えは <KeySeq seq={["[°'\"]"]} />、cos⁻¹ などは <KeySeq seq={["[SHIFT]", "[cos]"]} />、マイナスの数は <KeySeq seq={["[(-)]"]} /></div>
+          <div>・角度の単位を「度」にする：<KeySeq seq={["[Shift]", "[Mode]", "(Setup)", "[2]", "[1]"]} />。答えを小数で出す：<KeySeq seq={["[Shift]", "[Mode]", "(Setup)", "[1]", "[4]"]} /></div>
+          <div>・<b>Pol</b>（距離と方向角）は <KeySeq seq={["[Shift]", "[+]"]} />、<b>Rec</b>（ΔX・ΔY）は <KeySeq seq={["[Shift]", "[−]"]} />、区切りの「,」は <KeySeq seq={["[Shift]", "[)]"]} /></div>
+          <div>・度分秒の入力と切り替えは <KeySeq seq={["[°'\"]"]} />、cos⁻¹ などは <KeySeq seq={["[Shift]", "[cos]"]} />、π は <KeySeq seq={["[Shift]", "[×10ˣ]"]} />、マイナスの数は <KeySeq seq={["[(-)]"]} /></div>
           <div>・座標は X＝北、Y＝東なので、<b>Pol(ΔX, ΔY)</b> の θ がそのまま方向角になります（マイナスなら360°を足す）</div>
-          <p className="text-[10px]" style={{ color: "var(--ink-mute)" }}>キーの位置は fx-JP500 の標準の配置です。お手元の電卓と表示がちがうときは教えてください。</p>
+          <p className="text-[10px]" style={{ color: "var(--ink-mute)" }}>キヤノン F-570X の取扱説明書と本体のキーで確かめた操作です。お手元の電卓と表示がちがうときは教えてください。</p>
           <button onClick={() => window.dispatchEvent(new CustomEvent("sq-open-past", { detail: { to: "laps", key: "hayami" } }))} className="btn-ghost w-full py-1.5 text-[11px]">🗂 当日の確認カード（式・キーの早見表）</button>
         </div>
       </Box>
@@ -747,10 +747,11 @@ function ComplexKeyLegend() {
       <button onClick={() => setOpen(!open)} className="text-[11px] w-full text-left" style={{ background: "none", border: "none", color: "var(--ink-soft)", fontWeight: 700, cursor: "pointer" }}>{open ? "▾" : "▸"} この手順は複素数モード（計算マニュアルと同じ）。キーの早見</button>
       {open && (
         <div className="text-[11px] mt-1 space-y-0.5" style={{ color: "var(--ink)" }}>
-          <div>・はじめに <KeySeq seq={["[MENU]", "[2]"]} /> で複素数モード。座標 (X, Y) は X＋Y<b>i</b> で入れる（<KeySeq seq={["[ENG]"]} />＝i）</div>
-          <div>・∠（距離∠方向角）<KeySeq seq={["[SHIFT]", "[ENG]"]} />　Abs（距離）<KeySeq seq={["[SHIFT]", "[(]"]} />　Arg（方向角）<KeySeq seq={["[OPTN]", "[1]"]} /></div>
-          <div>・Conjg <KeySeq seq={["[OPTN]", "[2]"]} />　ReP（X）<KeySeq seq={["[OPTN]", "[3]"]} />　ImP（Y・面積）<KeySeq seq={["[OPTN]", "[4]"]} /></div>
-          <div>・記憶は <KeySeq seq={["[STO]"]} />＋変数、呼び出しは <KeySeq seq={["[ALPHA]"]} />＋変数（A・B・C・D・E・F・x・y・M の9か所）</div>
+          <div>・はじめに <KeySeq seq={["[Mode]", "[2]"]} /> で複素数モード。座標 (X, Y) は X＋Y<b>i</b> で入れる（<KeySeq seq={["[Eng]"]} />＝i）</div>
+          <div>・∠（距離∠方向角）<KeySeq seq={["[Shift]", "[Eng]"]} />　Abs（距離）<KeySeq seq={["[Abs]"]} />　Arg（方向角）<KeySeq seq={["[Apps]", "[1]"]} /></div>
+          <div>・Conjg <KeySeq seq={["[Apps]", "[2]"]} />　ReP（X）<KeySeq seq={["[Apps]", "[3]"]} />　ImP（Y・面積）<KeySeq seq={["[Apps]", "[4]"]} /></div>
+          <div>・記憶は <KeySeq seq={["[STO]"]} />＋変数、呼び出しは <KeySeq seq={["[Alpha]"]} />＋変数（この手順で使うのは A・B・C・D・E・F・x・y・M の9つ）</div>
+          <div>・変数のキー：A <KeySeq seq={["[(−)]"]} />　B <KeySeq seq={["[°′″]"]} />　C <KeySeq seq={["[Abs]"]} />　D <KeySeq seq={["[sin]"]} />　E <KeySeq seq={["[cos]"]} />　F <KeySeq seq={["[tan]"]} />　x <KeySeq seq={["[(]"]} />　y <KeySeq seq={["[)]"]} />　M <KeySeq seq={["[M+]"]} /></div>
           <div>・Arg の答えが負なら ＋360。答案の座標は小数点以下第3位を四捨五入</div>
         </div>
       )}
@@ -972,7 +973,7 @@ function craftTasks(data, mode) {
         if (keys && keys.filter((k) => k !== "数").length >= 5 && st.o) out.push({ head, sec, i, keys, goal: st.o, prev: i > 0 ? steps[i - 1].o : null });
       } else {
         const k = st.k || [];
-        const j = k.findIndex((t, x) => t === "[ALPHA]" && MEM_RE.test(k[x + 1] || ""));
+        const j = k.findIndex((t, x) => t === "[Alpha]" && MEM_RE.test(k[x + 1] || ""));
         if (j < 0 || !st.o) return;
         const ans = k[j + 1], mem = mems[i];
         if (!mem[ans] || Object.keys(mem).length < 2) return;
@@ -1053,7 +1054,7 @@ function CalcCraft({ c2, actions }) {
       </div>
       {!run.done ? (<>
         <div className="grid grid-cols-6 gap-1.5 p-2" style={{ background: "#2a3550", borderRadius: 10 }}>
-          {PAST_PAD.map((k) => <button key={k} onClick={() => press(k)} style={{ ...KEYCAP, padding: "8px 0", fontSize: 13, background: k === "SHIFT" ? "linear-gradient(180deg, #f6e2a8, #d6b56a)" : k === "数" ? "linear-gradient(180deg, #dfe8f6, #b8c6dc)" : KEYCAP.background }}>{k}</button>)}
+          {PAST_PAD.map((k) => <button key={k} onClick={() => press(k)} style={{ ...KEYCAP, padding: "8px 0", fontSize: 13, background: k === "Shift" ? "linear-gradient(180deg, #f6e2a8, #d6b56a)" : k === "数" ? "linear-gradient(180deg, #dfe8f6, #b8c6dc)" : KEYCAP.background }}>{k}</button>)}
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button onClick={() => setRun({ ...run, mine: run.mine.slice(0, -1) })} className="btn-ghost py-2 text-xs">⌫ 1つ消す</button>
@@ -1064,7 +1065,7 @@ function CalcCraft({ c2, actions }) {
         <div className="text-[12px] px-2 py-1.5" style={{ background: run.done.ok ? "rgba(109,132,84,0.12)" : "var(--cream)", border: `1px solid ${run.done.ok ? "var(--sage)" : "var(--gold)"}`, borderRadius: 8, color: "var(--ink)", lineHeight: 1.7 }}>
           {run.done.ok ? <b style={{ color: "#4f7a3a" }}>✓ 模範と同じ手順です（{t.keys.length}打）</b>
             : <>あなた <b>{run.mine.length}打</b>／模範 <b>{t.keys.length}打</b>　<span style={{ background: "#f3c4bf", padding: "0 4px" }}>余計 {run.done.extra}</span>　<span style={{ background: "#fff3cf", padding: "0 4px" }}>抜け {run.done.miss}</span>
-              <div className="text-[10px]" style={{ color: "var(--ink-soft)" }}>{run.done.extra && run.mine.length > t.keys.length ? "模範より多い打数です。メモリ（ALPHA＋変数）や Ans を使うと、数を打ち直さずに済みます。" : run.mine.length < t.keys.length && t.keys.length - run.done.miss >= t.keys.length * 0.6 ? "模範より少ない打数です。別の正しい手順のこともあるので、実際の電卓で答えが合うか確かめましょう。" : ""}　黄色の点線＝抜けたキー、赤の取り消し線＝余計なキー</div></>}
+              <div className="text-[10px]" style={{ color: "var(--ink-soft)" }}>{run.done.extra && run.mine.length > t.keys.length ? "模範より多い打数です。メモリ（Alpha＋変数）や Ans を使うと、数を打ち直さずに済みます。" : run.mine.length < t.keys.length && t.keys.length - run.done.miss >= t.keys.length * 0.6 ? "模範より少ない打数です。別の正しい手順のこともあるので、実際の電卓で答えが合うか確かめましょう。" : ""}　黄色の点線＝抜けたキー、赤の取り消し線＝余計なキー</div></>}
         </div>
         <div className="text-[10px]" style={{ color: "var(--ink-mute)" }}>模範の手順</div>
         <div className="px-2 py-1.5" style={{ background: "#fdfbf5", border: "1px solid var(--rule-soft)", borderRadius: 6 }}><KeySeq seq={t.sec.steps[t.i].k} /></div>

@@ -19,7 +19,7 @@ import { LINE_ICONS, Ico, Sword, Plus, Check, Trash2, Sparkles, ScrollIcon, Uplo
 import { SFX } from "./game/sfx"; // 効果音
 import { CALC_TYPES, makeCalcProblem, checkCalc, calcAnsText, SAKUZU_TYPES, makeSakuzuProblem } from "./game/calc"; // 計算ドリル・作図ドリルの問題づくり
 import { BATTLE_FX_CSS, heroAttackFor, monAttackFor, impactOf, AttackFx, SkillBanner, Ambient, ELEMENTS, EL_NAME, EL_ICON } from "./game/battlefx"; // 戦いの技と演出
-import { CALC2_GROUPS, CALC2_TYPES, CALC2_ALL, FIXED_PER_TYPE, CALC_MISS, makeCalc2, fixedSeed, checkCalc2, fieldAnsText, stagesOf, keyDrillOf } from "./game/calcplus"; // 計算強化（fx-JP500）
+import { CALC2_GROUPS, CALC2_TYPES, CALC2_ALL, FIXED_PER_TYPE, CALC_MISS, makeCalc2, fixedSeed, checkCalc2, fieldAnsText, stagesOf, keyDrillOf } from "./game/calcplus"; // 計算強化（キヤノン F-570X）
 import { makeCloze, BLANK_LABELS, makeTrap, isTrueAnswer } from "./game/cloze"; // 条文の穴埋め・○×のひっかけ版の問題づくり
 import { applyPatch } from "./game/csvswap";
 import { parseQuickText, TEXT_IMPORT_MODES } from "./game/textimport"; // 貼り付けた文章を一問一答に分ける
@@ -9469,13 +9469,13 @@ function worldPassChance(pp, w, boost = 0) {
   return { parts, pPass: parts.reduce((t, x) => t * x.pPass, 1) };
 }
 
-// ── 計算強化（下のタブ「計算」）：関数電卓 fx-JP500 で解く計算問題を、種類を選んで周回する ──
+// ── 計算強化（下のタブ「計算」）：関数電卓 キヤノン F-570X で解く計算問題を、種類を選んで周回する ──
 // 出し方は2つ（☑で選ぶ）：毎回数字が変わる問題／決まった問題集（種類ごとに5問、全部解くと1周）
 const KEYCAP = { background: "linear-gradient(180deg, #fdfbf5, #e6dfcb)", border: "1px solid #b8a77c", borderRadius: 5, padding: "1px 6px", fontSize: 11, fontWeight: 800, color: "#22335c", boxShadow: "0 1px 0 #b8a77c", whiteSpace: "nowrap", display: "inline-block", lineHeight: 1.6 };
 function KeySeq({ seq }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
-      {seq.map((t, i) => t.startsWith("[") ? <span key={i} style={{ ...KEYCAP, ...(t === "[SHIFT]" ? { background: "linear-gradient(180deg, #f6e2a8, #d6b56a)" } : {}) }}>{t.slice(1, -1)}</span>
+      {seq.map((t, i) => t.startsWith("[") ? <span key={i} style={{ ...KEYCAP, ...(t === "[Shift]" ? { background: "linear-gradient(180deg, #f6e2a8, #d6b56a)" } : {}) }}>{t.slice(1, -1)}</span>
         : t.startsWith("(") ? <span key={i} className="text-[9px]" style={{ color: "var(--ink-mute)" }}>{t}</span>
         : <span key={i} style={{ fontFamily: /[a-z]/.test(t) ? "ui-monospace, monospace" : "'Cinzel', ui-monospace, monospace", fontStyle: /^[a-z]$/.test(t) ? "italic" : "normal", fontSize: 12, fontWeight: 700, color: "var(--ink)" }}>{t}</span>)}
     </span>

@@ -1,7 +1,7 @@
-// 計算強化：関数電卓（カシオ fx-JP500）で解く計算問題を、種類ごとに作る
+// 計算強化：関数電卓（キヤノン F-570X）で解く計算問題を、種類ごとに作る
 // ・座標は測量の決まりどおり X＝北、Y＝東。方向角は北から右回り（電卓の Pol(ΔX, ΔY) の θ がそのまま方向角になる）
 // ・問題は seed（数）から作るので、同じ seed なら同じ数字の問題になる（決まった問題集の周回に使う）
-// ・答えには、解き方（steps）と fx-JP500 のキー操作（keys）を付ける。キーは "[SHIFT]" のように [ ] で囲む
+// ・答えには、解き方（steps）と F-570X のキー操作（keys）を付ける。キーは "[Shift]" のように [ ] で囲む
 
 export const CALC2_GROUPS = [
   { id: "exam", name: "本番形式（記述式の流れ）", types: ["composite", "bunpitsu"] },
@@ -48,7 +48,7 @@ const dmsKeys = (o) => [String(o.d), "[°'\"]", String(o.m), "[°'\"]", String(o
 const num = (v) => (v < 0 ? ["[(-)]", String(Math.abs(v))] : [String(v)]); // マイナスの数は [(-)] キー
 
 // 小さな部品
-const POL = ["[SHIFT]", "[+]", "(Pol)"], REC = ["[SHIFT]", "[−]", "(Rec)"], COMMA = ["[SHIFT]", "[)]", "(,)"];
+const POL = ["[Shift]", "[+]", "(Pol)"], REC = ["[Shift]", "[−]", "(Rec)"], COMMA = ["[Shift]", "[)]", "(,)"];
 const pt = (name, X, Y, extra) => ({ name, X: r3(X), Y: r3(Y), ...(extra || {}) });
 
 const VERIFY = {
@@ -242,7 +242,7 @@ function makeCalc2Raw(type, seed) {
         ask: "角 A の大きさ（度分秒・秒は四捨五入）を求めてください。",
         fields: [{ key: "A", label: "角 A", kind: "dms", ans: toDms(A), tol: 1 }],
         steps: [`cos A = (b² + c² − a²) ÷ 2bc = ${f6(cosA)}`, `A = cos⁻¹(${f6(cosA)}) = ${f6(A)}° = ${dmsText(toDms(A))}`],
-        keys: [{ label: "cos⁻¹ は [SHIFT] [cos]", seq: ["[SHIFT]", "[cos]", "(cos⁻¹)", "[(]", f3(b), "[x²]", "[+]", f3(c), "[x²]", "[−]", f3(a), "[x²]", "[)]", "[÷]", "[(]", "2", "[×]", f3(b), "[×]", f3(c), "[)]", "[)]", "[=]", "[°'\"]"], out: dmsText(toDms(A)) }],
+        keys: [{ label: "cos⁻¹ は [Shift] [cos]", seq: ["[Shift]", "[cos]", "(cos⁻¹)", "[(]", f3(b), "[x²]", "[+]", f3(c), "[x²]", "[−]", f3(a), "[x²]", "[)]", "[÷]", "[(]", "2", "[×]", f3(b), "[×]", f3(c), "[)]", "[)]", "[=]", "[°'\"]"], out: dmsText(toDms(A)) }],
       };
     }
     case "dms": {
@@ -377,7 +377,7 @@ function makeCalc2Raw(type, seed) {
         ask: "弓形の面積（㎡・小数点以下2桁未満切り捨て）を求めてください。",
         fields: [{ key: "A", label: "面積", unit: "㎡", ans: trunc(area, 2), tol: 0.005 }],
         steps: ["弓形 ＝ おうぎ形 − 三角形 ＝ r² ÷ 2 ×（θ［ラジアン］ − sin θ）", `θ = ${f6(dmsDeg(o))}° = ${f6(th)} ラジアン（× π ÷ 180）`, `面積 = ${f2(r)}² ÷ 2 × (${f6(th)} − ${f6(Math.sin(th))}) = ${f6(area)} → ${f2(trunc(area, 2))} ㎡`],
-        keys: [{ label: "度のまま：r² × (π × θ ÷ 360 − sin θ ÷ 2)", seq: [f2(r), "[x²]", "[×]", "[(]", "[π]", "[×]", ...dmsKeys(o), "[÷]", "360", "[−]", "[sin]", ...dmsKeys(o), "[)]", "[÷]", "2", "[)]", "[=]"], out: f6(area), note: "π は [SHIFT] [×10ˣ] などの位置にあります（機種の刻印を確かめてください）" }],
+        keys: [{ label: "度のまま：r² × (π × θ ÷ 360 − sin θ ÷ 2)", seq: [f2(r), "[x²]", "[×]", "[(]", "[Shift]", "[×10ˣ]", "(π)", "[×]", ...dmsKeys(o), "[÷]", "360", "[−]", "[sin]", ...dmsKeys(o), "[)]", "[÷]", "2", "[)]", "[=]"], out: f6(area), note: "π は [Shift] を押してから [×10ˣ]" }],
         verify: ["おうぎ形（πr² × θ ÷ 360）と三角形（½r² sin θ）を別々に出して引いても、同じになります。"],
       };
     }

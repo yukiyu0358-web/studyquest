@@ -5,7 +5,8 @@
 #         土地家屋調査士_記述式_土地_論点編_H17-R6_A5.docx・建物_攻略本_H17-R6_A5.docx（40年分の答案）
 #   書く：public/data/pastcalc.json・kijutsu.json・hayami.json
 #   直し：Word 文書に残っている誤りは corrections.py で直してから書く（過去問の本と照らしたもの）
-import os, sys, re, json, glob, zipfile, html
+#   最後に f570x.mjs（Node）で、キー操作をキヤノン F-570X に直す（Word 文書は fx-JP500 の操作で書いてあるため）
+import os, sys, re, json, glob, zipfile, html, subprocess
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -251,3 +252,6 @@ cards = [c for c in [
 ] if c]
 json.dump(cards, open(os.path.join(OUTDIR, 'hayami.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('hayami', [(c['title'], [s['h'] for s in c['secs']]) for c in cards])
+
+# キー操作をキヤノン F-570X に直す
+subprocess.run(['node', os.path.join(HERE, 'f570x.mjs')], check=True)

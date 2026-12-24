@@ -3,8 +3,9 @@
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const cache = new Map();
+// ?v= は中身を大きく変えたときに書きかえる（端末に保管された古い中身を使わないように）
 export function loadData(name) {
-  if (!cache.has(name)) cache.set(name, fetch(`${BASE}data/${name}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  if (!cache.has(name)) cache.set(name, fetch(`${BASE}data/${name}.json?v=f570x`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   return cache.get(name);
 }
 
