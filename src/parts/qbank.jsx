@@ -11,6 +11,7 @@ import { BATTLE_FX_CSS, heroAttackFor, monAttackFor, impactOf, AttackFx, SkillBa
 import { CALC2_GROUPS, CALC2_TYPES, CALC2_ALL, FIXED_PER_TYPE, CALC_MISS, makeCalc2, fixedSeed, checkCalc2, fieldAnsText, stagesOf, keyDrillOf } from "../game/calcplus";
 import { makeCloze, BLANK_LABELS, makeTrap, isTrueAnswer } from "../game/cloze";
 import { parseQuickText, TEXT_IMPORT_MODES } from "../game/textimport";
+import { planSwap, buildPatch, markChange } from "../game/csvswap";
 import { loadData, DOC_LIST, docsIn, isSingleApp, modelAnswers, decideOf, floorRows, floorKeys, hideResult, CHEAT_ROWS, CHEAT_FIXES, REC_CASES, kjCanon, KJ_FIELDS, kjNextDate, kjDue, kjLabel, yearQuestionRe } from "../game/kijutsu";
 import { SHINSEI_CASES, SHINSEI_PURPOSES, SHINSEI_CAUSES, SHINSEI_DEADLINES, SHINSEI_ATTACH } from "../data/shinsei";
 import { STUDY_QUOTES } from "../data/quotes";
@@ -128,6 +129,7 @@ function QBankTab(props) {
   const [importFolderId, setImportFolderId] = useState(null);    // インポート先フォルダ
   const [clozeCompileMode, setClozeCompileMode] = useState(false);
   const [trapMode, setTrapMode] = useState(false); // ○×のひっかけ版づくり
+  const [swapMode, setSwapMode] = useState(false); // 直したCSVに差し替える
   const [formatEditorItem, setFormatEditorItem] = useState(null);
   const [stampViewBankId, setStampViewBankId] = useState(null);
   const [clozeCreator, setClozeCreator] = useState(null);
@@ -187,6 +189,9 @@ function QBankTab(props) {
 
   // ── ○×のひっかけ版づくり ──
   if (trapMode) return <TrapMakerPanel state={state} onCancel={() => setTrapMode(false)} onCreate={(b) => { addBank(b); setTrapMode(false); }} />;
+
+  // ── 直したCSVに差し替える ──
+  if (swapMode) return <CsvSwapPanel state={state} onCancel={() => setSwapMode(false)} onApply={props.swapQuestions} />;
 
   // ── CSVインポート ──
   if (importMode) return (
@@ -395,6 +400,7 @@ function QBankTab(props) {
           <button onClick={() => setClozeCompileMode(true)} className="jp btn-primary py-2 flex items-center justify-center gap-1 text-xs"><BookOpen size={14} /> 穴埋め問題集を作成</button>
         </div>
         <button onClick={() => setTrapMode(true)} className="jp btn-ghost w-full py-1.5 text-xs mb-2">⚡ ○×の「ひっかけ版」をつくる</button>
+        <button onClick={() => setSwapMode(true)} className="jp btn-ghost w-full py-1.5 text-xs mb-2">🔄 直したCSVに差し替える（記録は残す）</button>
         <BulkTools state={state} />
         <button onClick={() => setFolderManagerOpen(!folderManagerOpen)} className="jp w-full py-1.5 text-xs flex items-center justify-center gap-1" style={{ background: folderManagerOpen ? "var(--sky-pale)" : "var(--paper)", border: "1px solid var(--rule-soft)", color: "var(--ink)" }}>
           <FolderIcon size={13} /> フォルダを管理 {folders.length > 0 && `(${folders.length})`}
@@ -2568,6 +2574,177 @@ function CrossYearRevengeSession({ qualId, state, recordRevengeAnswer, recordClo
   );
 }
 
+// ── 直したCSVに差し替える（2026年12月24日）：問題文と解答だけを入れかえ、解いた記録は残す ──
+// 変わったところだけに色を付ける（前と後ろの同じ部分を除いた、まんなか）
+function SwapDiff({ before, after }) {
+  if (before === after) return <div style={{ color: "var(--ink-soft)" }}>{after}</div>;
+  const max = Math.min(before.length, after.length);
+  let h = 0; while (h < max && before[h] === after[h]) h++;
+  let t = 0; while (t < max - h && before[before.length - 1 - t] === after[after.length - 1 - t]) t++;
+  const line = (s, color, label) => (
+    <div className="flex gap-1.5"><span className="flex-shrink-0 text-[10px]" style={{ color, fontWeight: 800 }}>{label}</span><span className="min-w-0 break-words">{s.slice(0, h)}<b style={{ color, borderBottom: `2px solid ${color}` }}>{s.slice(h, s.length - t)}</b>{s.slice(s.length - t)}</span></div>
+  );
+  return <>{line(before, "#c9564e", "前")}{line(after, "var(--sage)", "後")}</>;
+}
+const SWAP_PAGE = 30;
+function CsvSwapPanel({ state, onCancel, onApply }) {
+  const [plan, setPlan] = useState(null);
+  const [nFile, setNFile] = useState(0);
+  const [bad, setBad] = useState([]);
+  const [pick, setPick] = useState(() => new Set());
+  const [keep, setKeep] = useState(() => new Set()); // 別の問題と見たもののうち、同じ問題として記録を残すもの
+  const [again, setAgain] = useState(false);
+  const [show, setShow] = useState({ fixes: SWAP_PAGE, swaps: SWAP_PAGE, adds: SWAP_PAGE });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [done, setDone] = useState(null);
+  const read = async (list) => {
+    setErr(""); setDone(null); setPlan(null); setBusy(true);
+    const files = [], ng = [];
+    for (const f of [...list].sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true }))) {
+      const questions = await parseCsvFile(f);
+      if (questions && questions.length) files.push({ name: f.name.replace(/\.csv$/i, ""), questions }); else ng.push(f.name);
+    }
+    setBusy(false); setBad(ng); setNFile(files.length);
+    if (!files.length) { setErr("問題が見つかりませんでした。1列目=問題、2列目=答えのCSVを選んでください。"); return; }
+    const p = planSwap(state.questionBanks, files);
+    setPlan(p); setKeep(new Set()); setShow({ fixes: SWAP_PAGE, swaps: SWAP_PAGE, adds: SWAP_PAGE });
+    setPick(new Set([...p.fixes, ...p.swaps].map((x) => x.key))); // アプリに無い問題は、本人が消したものかもしれないので、はじめは外しておく
+  };
+  const flip = (set, key) => set((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  const setAll = (list, on) => setPick((s) => { const n = new Set(s); list.forEach((x) => (on ? n.add(x.key) : n.delete(x.key))); return n; });
+  const nameOf = (id) => (state.questionBanks.find((b) => b.id === id) || {}).name || "";
+  const patch = plan ? buildPatch(plan, pick, { newId: uid, again: again ? todayStr() : null, keep }) : null;
+  const nEdit = patch ? Object.keys(patch.edits).length : 0, nDel = patch ? Object.keys(patch.removes).length : 0, nAdd = patch ? patch.adds.length : 0;
+  const nMark = plan ? plan.fixes.filter((f) => f.mark && pick.has(f.key)).length + plan.swaps.filter((s) => pick.has(s.key) && keep.has(s.key) && s.olds.some((o) => markChange(o.q.a, s.rows[0].a))).length : 0;
+  const apply = async () => {
+    if (!nEdit && !nDel && !nAdd) return;
+    const lines = [nEdit ? `・文字だけ直す：${nEdit}問（解いた記録は残ります）` : "", nDel ? `・古い問題を消す：${nDel}問（その問題の記録・メモも消えます）` : "", nAdd ? `・新しい問題を入れる：${nAdd}問（記録はゼロから）` : ""].filter(Boolean);
+    if (!confirm(`差し替えます。よろしいですか？\n\n${lines.join("\n")}\n\n始める前に、いまの記録の控え（バックアップ）を自動で取ります。`)) return;
+    setBusy(true);
+    const ok = onApply ? await onApply(patch) : false;
+    setBusy(false);
+    if (ok) { setDone({ nEdit, nDel, nAdd }); setPlan(null); }
+  };
+  const recordOf = (q) => {
+    const xs = [(q.correct || q.wrong) ? `○${q.correct || 0}回 ×${q.wrong || 0}回` : "まだ解いていない", q.marked ? "⭐" : "", q.memo ? "メモあり" : "", (q.images || []).length ? "画像あり" : "", (q.clozes || []).length ? "穴埋めあり" : ""];
+    return xs.filter(Boolean).join("・");
+  };
+  const card = { background: "var(--paper)", border: "1px solid var(--rule-soft)", borderRadius: 8, color: "var(--ink)", lineHeight: 1.7 };
+  const badge = (text, color) => <span className="text-[10px] px-1.5" style={{ borderRadius: 999, border: `1px solid ${color}`, color, fontWeight: 800, whiteSpace: "nowrap" }}>{text}</span>;
+  const check = (key) => <input type="checkbox" className="mt-1 flex-shrink-0" checked={pick.has(key)} onChange={() => flip(setPick, key)} aria-label="差し替える" />;
+  const head = (list, k) => (
+    <div className="flex flex-wrap gap-2 text-[11px] items-center">
+      <span style={{ color: "var(--ink-soft)" }}>選択中 {list.filter((x) => pick.has(x.key)).length}／{list.length}</span>
+      <button onClick={() => setAll(list, true)} className="btn-ghost px-2 py-0.5">すべて選ぶ</button>
+      <button onClick={() => setAll(list, false)} className="btn-ghost px-2 py-0.5">すべて外す</button>
+    </div>
+  );
+  const more = (list, k) => list.length > show[k] && <button onClick={() => setShow((s) => ({ ...s, [k]: s[k] + 100 }))} className="btn-ghost w-full py-1.5 text-xs">つづきを見る（ほか{list.length - show[k]}件）</button>;
+  // 差し替えるボタン（一覧が長いので、上と下の両方に置く）
+  const applyBar = plan && (plan.fixes.length > 0 || plan.swaps.length > 0 || plan.adds.length > 0) && (
+    <div className="jp p-2 space-y-1.5" style={{ background: "var(--cream)", border: "1.5px solid var(--gold)", borderRadius: 8 }}>
+      {nMark > 0 && <label className="flex items-start gap-2 text-[11px]" style={{ color: "var(--ink)", lineHeight: 1.6 }}><input type="checkbox" className="mt-0.5" checked={again} onChange={(e) => setAgain(e.target.checked)} /><span>答えの○×が変わった{nMark}問は、今日の復習に出す（まちがった答えで覚えていたかもしれないので、おすすめ）</span></label>}
+      <button onClick={apply} disabled={busy || (!nEdit && !nDel && !nAdd)} className="btn-primary w-full py-2 text-sm" style={{ opacity: busy || (!nEdit && !nDel && !nAdd) ? 0.5 : 1 }}>{busy ? "控えを取っています…" : `差し替える（直す${nEdit}・消す${nDel}・入れる${nAdd}）`}</button>
+    </div>
+  );
+  return (
+    <div className="space-y-3">
+      <div className="flex justify-between items-center">
+        <button onClick={onCancel} className="jp text-xs flex items-center gap-1" style={{ color: "var(--ink-soft)" }}><XIcon size={14} /> 戻る</button>
+        <div className="jp text-xs" style={{ color: "var(--sky-deep)" }}>直したCSVに差し替える</div>
+      </div>
+      <Box title="直したCSVに差し替える" icon={<Upload size={18} />}>
+        <div className="jp space-y-2">
+          <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>もう入っている問題集の、<b>問題文と答えだけ</b>を入れかえます。解いた回数・復習の日・⭐・メモ・画像はそのまま残ります。<br />CSVを選ぶと、変わるところを先に一覧で見せます。<b>下の「差し替える」を押すまでは、何も変わりません。</b><br />いくつかまとめて選べます（Ctrl や Shift を押しながら。フォルダの中を全部なら Ctrl＋A）。</p>
+          <input type="file" multiple accept=".csv,text/csv" disabled={busy} onChange={(e) => { const fs = e.target.files; if (fs && fs.length) read(fs); }} className="jp w-full text-sm file:mr-2 file:py-1 file:px-3 file:bg-yellow-600 file:text-white file:border-0 file:font-bold file:cursor-pointer" style={{ color: "var(--ink)" }} />
+          {busy && <p className="text-xs" style={{ color: "var(--sky-deep)" }}>しばらくお待ちください…</p>}
+          {err && <p className="text-xs" style={{ color: "var(--brick)" }}>{err}</p>}
+          {bad.length > 0 && <p className="text-[11px]" style={{ color: "var(--ink-mute)" }}>問題が入っていないので飛ばしたファイル：{bad.join("、")}</p>}
+          {done && <div className="text-xs p-2" style={{ background: "var(--sky-pale)", border: "1px solid var(--sage)", borderRadius: 8, color: "var(--ink)", lineHeight: 1.7 }}>✓ <b>差し替えました。</b>文字を直した問題 {done.nEdit}問・消した古い問題 {done.nDel}問・入れた新しい問題 {done.nAdd}問<br />元に戻したいときは、今日の控え（⚙設定か、手帳の「記録」の「控え」）を使ってください。同じ日にもう一度差し替えると、今日の控えは新しいものに変わります。</div>}
+          {plan && <div className="text-xs p-2" style={{ background: "var(--sky-pale)", border: "1px solid var(--rule-soft)", borderRadius: 8, color: "var(--ink)", lineHeight: 1.8 }}>
+            {nFile}ファイル・{plan.total}問を、アプリの問題と照らし合わせました。<br />
+            ・もう同じ（何もしない）：アプリの{plan.same}問<br />
+            ・文字だけ直す：<b>{plan.fixes.length}問</b><br />
+            ・別の問題に入れかわる：<b>{plan.swaps.length}か所</b><br />
+            ・アプリに無い問題：{plan.adds.length}問
+            {plan.left > 0 && <><br />・CSVに見つからない問題：{plan.left}問（そのまま残します）</>}
+            {plan.derived > 0 && <><br />・ひっかけ版・穴埋めの問題：{plan.derived}問（さわりません）</>}
+          </div>}
+          {plan && plan.noBank.length > 0 && <p className="text-[11px]" style={{ color: "var(--ink-mute)", lineHeight: 1.7 }}>アプリに見つからない問題集：{[...new Set(plan.noBank.map((r) => r.file))].join("、")}（{plan.noBank.length}問）。入れたいときは「CSV・写真から追加」から取り込んでください。</p>}
+          {plan && !plan.fixes.length && !plan.swaps.length && !plan.adds.length && !plan.noBank.length && <p className="text-xs" style={{ color: "var(--sage)", fontWeight: 800 }}>✓ アプリの問題は、もう全部このCSVと同じです。</p>}
+        </div>
+      </Box>
+
+      {applyBar}
+
+      {plan && plan.fixes.length > 0 && (
+        <Box title={`文字だけ直す（${plan.fixes.length}問・記録は残る）`} icon={<Pencil size={18} />}>
+          <div className="jp space-y-2">
+            {head(plan.fixes, "fixes")}
+            {plan.fixes.slice(0, show.fixes).map((f) => (
+              <label key={f.key} className="flex items-start gap-2 p-2 text-xs" style={card}>
+                {check(f.key)}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex flex-wrap gap-1 items-center">
+                    {f.mark && badge(`答えが ${f.mark[0]} → ${f.mark[1]}`, "#c9564e")}
+                    {f.renum && badge("番号が変わる", "var(--gold)")}
+                    <span className="text-[10px]" style={{ color: "var(--ink-mute)" }}>{f.bank.name}・{recordOf(f.q)}</span>
+                  </div>
+                  <SwapDiff before={f.q.q} after={f.row.q} />
+                  <div className="pt-1" style={{ borderTop: "1px dashed var(--rule-soft)" }}><SwapDiff before={f.q.a} after={f.row.a} /></div>
+                </div>
+              </label>
+            ))}
+            {more(plan.fixes, "fixes")}
+          </div>
+        </Box>
+      )}
+
+      {plan && plan.swaps.length > 0 && (
+        <Box title={`別の問題に入れかわる（${plan.swaps.length}か所）`} icon={<Shuffle size={18} />}>
+          <div className="jp space-y-2">
+            <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>番号は同じでも、中身がちがう問題です。古い問題を記録ごと消し、新しい問題を記録ゼロで入れます（前の問題の成績が、別の問題に付かないように）。残したいものは ☑ を外してください。</p>
+            {head(plan.swaps, "swaps")}
+            {plan.swaps.slice(0, show.swaps).map((s) => {
+              const kept = keep.has(s.key) && s.rows.length === 1;
+              return (
+                <div key={s.key} className="flex items-start gap-2 p-2 text-xs" style={card}>
+                  {check(s.key)}
+                  <div className="flex-1 min-w-0 space-y-1">
+                    {s.olds.map((o) => <div key={o.q.id}><div className="text-[10px]" style={{ color: "var(--ink-mute)" }}>{badge(kept ? "前" : "消す", kept ? "var(--gold)" : "#c9564e")} {o.bank.name}・{recordOf(o.q)}</div><div className="break-words" style={{ color: "var(--ink-soft)" }}>{o.q.q}<br />答え：{o.q.a}</div></div>)}
+                    {s.rows.map((r, i) => <div key={r.id} className="pt-1" style={{ borderTop: "1px dashed var(--rule-soft)" }}><div className="text-[10px]" style={{ color: "var(--ink-mute)" }}>{badge(kept ? "後" : "入れる", "var(--sage)")} {kept ? "" : nameOf(s.bankIds[i])}</div><div className="break-words">{r.q}<br />答え：{r.a}</div></div>)}
+                    {s.rows.length === 1 && <button onClick={() => flip(setKeep, s.key)} className="btn-ghost text-[11px] px-2 py-0.5">{kept ? "☑" : "☐"} 同じ問題の書き直しなので、記録を残す</button>}
+                  </div>
+                </div>
+              );
+            })}
+            {more(plan.swaps, "swaps")}
+          </div>
+        </Box>
+      )}
+
+      {plan && plan.adds.length > 0 && (
+        <Box title={`アプリに無い問題（${plan.adds.length}問）`} icon={<Plus size={18} />}>
+          <div className="jp space-y-2">
+            <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>CSVにはあって、アプリの問題集には無い問題です。前に自分で消した問題かもしれないので、はじめは ☑ を外してあります。</p>
+            {head(plan.adds, "adds")}
+            {plan.adds.slice(0, show.adds).map((x) => (
+              <label key={x.key} className="flex items-start gap-2 p-2 text-xs" style={card}>
+                {check(x.key)}
+                <div className="flex-1 min-w-0 break-words"><div className="text-[10px]" style={{ color: "var(--ink-mute)" }}>{nameOf(x.bankId)} に入れる</div>{x.row.q}<br />答え：{x.row.a}</div>
+              </label>
+            ))}
+            {more(plan.adds, "adds")}
+          </div>
+        </Box>
+      )}
+
+      {applyBar}
+    </div>
+  );
+}
+
 // ── 8・9. 問題の一括置換と、CSV の書き出し（問題タブ） ──
 function BulkTools({ state }) {
   const [open, setOpen] = useState(null); // null | replace | csv
@@ -2612,7 +2789,7 @@ function BulkTools({ state }) {
         <div className="mt-2 p-2 space-y-1.5" style={{ background: "var(--cream)", border: "1px solid var(--rule-soft)", borderRadius: 8 }}>
           <select value={bankId} onChange={(e) => setBankId(e.target.value)} style={inp}>{state.questionBanks.map((b) => <option key={b.id} value={b.id}>{b.name}{b.year ? `（${b.year}）` : ""}・{(b.questions || []).length}問</option>)}</select>
           <button onClick={exportCsv} className="btn-primary w-full py-1.5 text-sm">この問題集を CSV で書き出す</button>
-          <p className="text-[10px]" style={{ color: "var(--ink-mute)" }}>1列目＝問題、2列目＝答え、3列目＝メモ。Excel で直して「CSV・写真から追加」で取り込めます（取り込むと新しい問題集になり、学習の記録は引き継がれません）。</p>
+          <p className="text-[10px]" style={{ color: "var(--ink-mute)" }}>1列目＝問題、2列目＝答え、3列目＝メモ。Excel で直したら「🔄 直したCSVに差し替える」で、学習の記録を残したまま問題と答えだけを入れかえられます（「CSV・写真から追加」だと、記録のない新しい問題集になります）。</p>
         </div>
       )}
       {msg && <p className="text-[11px] mt-1 text-center" style={{ color: "var(--sage)", fontWeight: 800 }}>{msg}</p>}

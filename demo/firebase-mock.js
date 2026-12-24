@@ -8,7 +8,7 @@ store.set(`userdata/${DEMO_USER.uid}`, { state: DEMO_STATE });
 for (const b of DEMO_BANKS) store.set(`userdata/${DEMO_USER.uid}/questionbanks/${b.id}`, b);
 
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
-const snapOf = (path) => ({ id: path.split("/").pop(), exists: store.has(path), data: () => clone(store.get(path)), metadata: { hasPendingWrites: false, fromCache: true } });
+const snapOf = (path) => ({ id: path.split("/").pop(), ref: docRef(path), exists: store.has(path), data: () => clone(store.get(path)), metadata: { hasPendingWrites: false, fromCache: true } });
 
 function docRef(path) {
   return {
