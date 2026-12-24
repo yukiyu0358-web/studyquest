@@ -1,11 +1,12 @@
 // ============================================================
 // 申請書の叩き込み（2026年10月20日）：記述式の「登記の目的・原因及びその日付・添付書類・申請人・税・期限」を、
-// 短いカードにして毎日まわす。カードは次の5つから作る（どれもアプリにあるデータ）
+// 短いカードにして毎日まわす。カードは次の6つから作る（どれもアプリにあるデータ）
 //   1. 本試験40年分（public/data/kijutsu.json の模範＝modelAnswers）
 //   2. 暗記チート（目的⇄原因⇄日付。本試験の答えで直した CHEAT_ROWS）
 //   3. 申請書の場面（法令で確かめた SHINSEI_CASES：目的・原因・申請の期限・添付情報）
 //   4. 建物の合体（法令と本試験の答えで確かめた GATTAI_CASES。group: "gattai"）
 //   5. 建物の分棟・滅失（BUNTO_CASES。group: "bunto"）
+//   6. 建物の分割・合併（BUNPEI_CASES。group: "bunpei"）
 // 答え方：choice＝4択（自動採点）／docs＝添付書類を全部選ぶ（自動採点）／flip＝思い出してからめくる（自己採点）
 // 周回：カードごとに箱 b（0＝新しい、1〜6）と次に出す日 nx。正解で箱が上がり、間が 1→3→7→14→30→60日 と延びる。まちがいは箱1（翌日）
 // ============================================================
@@ -13,6 +14,7 @@ import { modelAnswers, docsIn, isSingleApp, DOC_LIST, CHEAT_ROWS } from "./kijut
 import { SHINSEI_CASES } from "../data/shinsei.js";
 import { GATTAI_CASES } from "../data/gattai.js";
 import { BUNTO_CASES } from "../data/bunto.js";
+import { BUNPEI_CASES } from "../data/bunpei.js";
 
 export const DECK_FIELDS = [
   { id: "purpose", name: "登記の目的" },
@@ -94,23 +96,24 @@ export function buildDeck(years) {
     if (c.attach && c.attach.length) caseCards.push({ ...base, id: `s:${c.id}:docs`, field: "docs", title: c.purpose, ask: `「${c.purpose}」で、法令で決まっている添付情報を全部選んでください（代理権限証書などは除く）。`, mode: "docs", docs: c.attach.map(docName), answer: c.attach.map(docName).join("・") });
   });
 
-  // 建物の合体・分棟と滅失：場面ごとにひとまとまり（id の頭 g:・b: は学習の記録につくので変えない）
+  // 建物の合体・分棟と滅失・分割と合併：場面ごとにひとまとまり（id の頭 g:・b:・w: は学習の記録につくので変えない）
   const themed = (cases, group, pre, label) => cases.map((g) => g.cards.map(({ k, ...c }) => ({ ...c, src: group, group, kind: "bldg", ref: g.id, id: `${pre}:${g.id}:${k}`, head: `${label}　${g.name}`, caseText: g.text, title: g.name })));
   const gattai = themed(GATTAI_CASES, "gattai", "g", "建物の合体");
   const bunto = themed(BUNTO_CASES, "bunto", "b", "建物の分棟・滅失");
+  const bunpei = themed(BUNPEI_CASES, "bunpei", "w", "建物の分割・合併");
 
-  // 並べ方：本試験の年度（1年ぶんのカード）2つごとに、暗記チート2枚・申請書の場面1枚・建物の合体と、分棟・滅失を1場面ずつはさむ
+  // 並べ方：本試験の年度（1年ぶんのカード）2つごとに、暗記チート2枚・申請書の場面1枚・建物の合体と、分棟・滅失と、分割・合併を1場面ずつはさむ
   const deck = [];
-  let ci = 0, si = 0, gi = 0, bi = 0;
+  let ci = 0, si = 0, gi = 0, bi = 0, wi = 0;
   yearCards.forEach((cards, k) => {
     deck.push(...cards);
-    if (k % 2 === 1) { deck.push(...cheatCards.slice(ci, ci + 2)); ci += 2; if (si < caseCards.length) deck.push(caseCards[si++]); if (gi < gattai.length) deck.push(...gattai[gi++]); if (bi < bunto.length) deck.push(...bunto[bi++]); }
+    if (k % 2 === 1) { deck.push(...cheatCards.slice(ci, ci + 2)); ci += 2; if (si < caseCards.length) deck.push(caseCards[si++]); if (gi < gattai.length) deck.push(...gattai[gi++]); if (bi < bunto.length) deck.push(...bunto[bi++]); if (wi < bunpei.length) deck.push(...bunpei[wi++]); }
   });
-  deck.push(...cheatCards.slice(ci), ...caseCards.slice(si), ...gattai.slice(gi).flat(), ...bunto.slice(bi).flat());
+  deck.push(...cheatCards.slice(ci), ...caseCards.slice(si), ...gattai.slice(gi).flat(), ...bunto.slice(bi).flat(), ...bunpei.slice(wi).flat());
   return deck;
 }
 
-// 種類で絞る（all／land／bldg／gattai＝建物の合体だけ／bunto＝建物の分棟・滅失だけ）
+// 種類で絞る（all／land／bldg／gattai＝建物の合体だけ／bunto＝建物の分棟・滅失だけ／bunpei＝建物の分割・合併だけ）
 export const inKind = (card, kindF) => kindF === "all" || card.kind === kindF || card.group === kindF;
 
 // 4択の選択肢（毎回ちがう順に）
