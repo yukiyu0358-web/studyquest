@@ -801,7 +801,7 @@ function PastLandRun({ item, state, actions, onExit, onNext }) {
           <div className="text-[10px]" style={{ color: "var(--ink-mute)", fontWeight: 700 }}>求めるもの</div>
           {(item.tasks || []).map((t, i) => <div key={i} className="text-[12px] px-2 py-1" style={{ background: "var(--cream)", border: "1px solid var(--rule-soft)", borderRadius: 6, color: "var(--ink)" }}><b>{t.pt}</b>　{t.desc}</div>)}
           <ComplexKeyLegend />
-          <div className="text-[10px]" style={{ color: "var(--ink-mute)", fontWeight: 700 }}>あなたの答え（小数点以下第2位まで）</div>
+          <div className="text-[10px]" style={{ color: "var(--ink-mute)", fontWeight: 700 }}>あなたの答え（座標は小数点以下第3位を四捨五入{A.areas.length ? "。面積はその座標で計算し、第3位から先は切り捨て" : ""}）</div>
           <div className="space-y-1.5">
             {A.pts.map((p) => (
               <div key={p.pt} className="flex items-center gap-1.5">
@@ -826,7 +826,7 @@ function PastLandRun({ item, state, actions, onExit, onNext }) {
           </>)}
           {checked && res && (<>
             <div className="text-center py-1" style={{ fontWeight: 900, fontSize: 18, color: res.ok ? "var(--sage)" : "#c9564e" }}>{res.ok ? "全問正解！" : `${res.n} / ${fields.length} 正解`}{res.best ? <span className="block text-[12px]" style={{ color: "var(--gold)" }}>🏆 自己ベスト {mmssOf(res.sec)}</span> : null}</div>
-            <div className="text-xs px-2 py-1.5" style={{ background: "var(--sky-pale)", border: "1px solid var(--gold)", borderRadius: 8, color: "var(--ink)", fontWeight: 700, lineHeight: 1.8 }}>答え：{A.pts.map((p) => `${p.pt}(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`).join("　")}{A.areas.length ? `　${A.areas.map((a) => `${a.label} ${a.v}㎡`).join("　")}` : ""}</div>
+            <div className="text-xs px-2 py-1.5" style={{ background: "var(--sky-pale)", border: "1px solid var(--gold)", borderRadius: 8, color: "var(--ink)", fontWeight: 700, lineHeight: 1.8 }}>答え：{A.pts.map((p) => `${p.pt}(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`).join("　")}{A.areas.length ? `　${A.areas.map((a) => `${a.label} ${a.v.toFixed(2)}㎡${a.reg ? `（申請書の地積は ${a.reg}㎡）` : ""}`).join("　")}` : ""}</div>
             {item.note && <div className="text-[11px] px-2 py-1.5" style={{ background: "rgba(214,181,106,0.12)", border: "1px dashed var(--gold)", borderRadius: 8, color: "var(--ink)" }}>⚠ {item.note}</div>}
             {secs.map((s, i) => <PastSection key={i} sec={s} />)}
             {!res.ok && (

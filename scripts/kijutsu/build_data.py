@@ -3,8 +3,10 @@
 #   読む：アプリのフォルダの隣にある 資格対策（E:/資格対策）/1_土地家屋調査士/成果物/ の 3_記述式・4_土地計算マニュアル にある
 #         土地計算マニュアル_1〜7_*_fx-JP500_A5.docx（土地20年の座標・キー操作・答え）
 #         土地家屋調査士_記述式_土地_論点編_H17-R6_A5.docx・建物_攻略本_H17-R6_A5.docx（40年分の答案）
-#   書く：public/data/pastcalc.json・kijutsu.json
+#   書く：public/data/pastcalc.json・kijutsu.json・hayami.json
+#   直し：Word 文書に残っている誤りは corrections.py で直してから書く（過去問の本と照らしたもの）
 import os, sys, re, json, glob, zipfile, html
+sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 SRC = os.path.normpath(os.path.join(HERE, '..', '..', '..', '資格対策', '1_土地家屋調査士', '成果物'))
@@ -119,6 +121,8 @@ for f in sorted(glob.glob(os.path.join(SRC_CALC, '土地計算マニュアル_[1
         items.append(it)
 
 items.sort(key=lambda x: x['year'])
+from corrections import fix_pastcalc, fix_areas, fix_kijutsu
+fix_pastcalc(items)
 
 for it in items:
     pts = {}
@@ -134,6 +138,7 @@ for it in items:
                 m = re.match(r'^([A-Za-z0-9]+)点', s['o'])
                 if m: add(m.group(1) + '点', float(k[0]), float(k[2]))
     it['pts'] = [{'n': k, 'x': v[0], 'y': v[1]} for k, v in pts.items()]
+fix_areas(items)
 json.dump(items, open(os.path.join(OUTDIR, 'pastcalc.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('pastcalc', len(items))
 from docx_blocks import blocks
@@ -220,6 +225,7 @@ def parse(fname, kind):
 land = parse('土地家屋調査士_記述式_土地_論点編_H17-R6_A5.docx', 'land')
 bldg = parse('土地家屋調査士_記述式_建物_攻略本_H17-R6_A5.docx', 'bldg')
 allv = land + bldg
+fix_kijutsu(allv)
 json.dump(allv, open(os.path.join(OUTDIR, 'kijutsu.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('kijutsu', len(land), len(bldg))
 
