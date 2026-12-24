@@ -1361,7 +1361,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
     <div ref={boxRef}>
       <Box title="申請書の叩き込み（周回）" icon={<ScrollIcon size={18} />}>
         <div className="jp space-y-2">
-          <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>本試験40年分・暗記チート・申請書の場面・建物の合体・分棟と滅失・分割と合併・区分建物との行き来から作った{deck.length}枚のカードで、「登記の目的・原因及びその日付・添付書類・申請人・税・期限」を毎日まわします。正解するたびに次に出る日が延び（翌日→3日→7日→14日→30日→60日）、まちがえたカードはその日のうちにもう一度、翌日からやり直しです。</p>
+          <p className="text-[11px]" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>本試験40年分・暗記チート・申請書の場面・建物の合体・分棟と滅失・分割と合併・区分建物との行き来・敷地権と共用部分から作った{deck.length}枚のカードで、「登記の目的・原因及びその日付・添付書類・申請人・税・期限」を毎日まわします。正解するたびに次に出る日が延び（翌日→3日→7日→14日→30日→60日）、まちがえたカードはその日のうちにもう一度、翌日からやり直しです。</p>
           {run && !cur && (
             <div className="px-2 py-1.5 text-center" style={{ background: "var(--cream)", border: "1px solid var(--gold)", borderRadius: 8 }}>
               <div className="text-sm" style={{ fontWeight: 800, color: "var(--ink)" }}>おつかれさまでした！　{run.done}枚（○{run.okN}・✕{run.ngN}）</div>
@@ -1382,7 +1382,7 @@ function TatakiDeck({ state, actions, pastReq, onPastOpened }) {
           </div>
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-[10px]" style={{ color: "var(--ink-mute)" }}>種類</span>
-            {[["all", "すべて"], ["land", "土地"], ["bldg", "建物"], ["gattai", "合体だけ"], ["bunto", "分棟・滅失だけ"], ["bunpei", "分割・合併だけ"], ["yukiki", "区分との行き来だけ"]].map(([id, nm]) => <button key={id} onClick={() => setKindF(id)} className="text-[11px] px-2 py-0.5" style={chip(kindF === id)}>{nm}</button>)}
+            {[["all", "すべて"], ["land", "土地"], ["bldg", "建物"], ["gattai", "合体だけ"], ["bunto", "分棟・滅失だけ"], ["bunpei", "分割・合併だけ"], ["yukiki", "区分との行き来だけ"], ["shikichi", "敷地権・共用部分だけ"]].map(([id, nm]) => <button key={id} onClick={() => setKindF(id)} className="text-[11px] px-2 py-0.5" style={chip(kindF === id)}>{nm}</button>)}
             <span className="flex-1" />
             <span className="text-[10px]" style={{ color: "var(--ink-mute)" }}>1日の新しいカード</span>
             {[10, 20, 30].map((n) => <button key={n} onClick={() => actions.deckSetNew(n)} className="text-[11px] px-2 py-0.5" style={chip(newPer === n)}>{n}</button>)}
